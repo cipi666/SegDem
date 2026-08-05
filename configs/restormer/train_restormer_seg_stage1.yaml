@@ -1,0 +1,105 @@
+seed: 123
+task: segmentation
+output_dir: /home/newdisk/pingc/new_8T/restormer_raw_seg_stage1_coco
+
+unified_base:
+  ckpt: /path/to/jd3net_proxy_state.pth
+  input_range: -1,1
+  filters: 64
+  depth: 2
+  n_resblocks: 20
+
+input:
+  use_unified_proxy: true
+
+segmentation:
+  use_gt_linear_input: true
+
+raw_condition:
+  channels: 4
+  scale: 4
+  hidden_channels: 64
+  residual_scale: 0.25
+
+instruction:
+  embedding_cache: /home/newdisk/pingc/new_8T/Demosaicing/weights/ctmsr_lucidflux_instruction_raw_instance_seg/qwen_instruction_instance_seg.pt
+
+model:
+  dim: 48
+  num_blocks: [4, 6, 6, 8]
+  num_refinement_blocks: 4
+  heads: [1, 2, 4, 8]
+  ffn_expansion_factor: 2.66
+  bias: false
+  LayerNorm_type: WithBias
+  use_raw_correction: true
+  raw_correction_hidden: 64
+  raw_correction_scale: 0.25
+  use_instruction_adapter: true
+  adapter_bottleneck_ratio: 4
+  adapter_init_scale: 0.001
+  repr_token_dim: 768
+  repr_token_grid: 16
+  repr_fpn_channels: 128
+  use_repr_aux: true
+
+dino:
+  model_path: /home/newdisk/pingc/new_8T/Demosaicing/weights/modelscope/dinov2-base
+  input_size: 224
+
+instance_data:
+  roots:
+    - root: /home/newdisk/pingc/new_8T/Demosaicing/datasets/single/COCO_RAW_RGGB_DETECTION_512
+      annotation: /home/newdisk/pingc/new_8T/Demosaicing/datasets/single/COCO_RAW_RGGB_DETECTION_512/annotations/instances_raw512_instseg.json
+    - root: /home/newdisk/pingc/new_8T/Demosaicing/datasets/quad/COCO_RAW_QUAD_BAYER_DETECTION_512
+      annotation: /home/newdisk/pingc/new_8T/Demosaicing/datasets/quad/COCO_RAW_QUAD_BAYER_DETECTION_512/annotations/instances_raw512_instseg.json
+  image_subdir: .
+  image_size: 512
+  batch_size: 2
+  val_batch_size: 1
+  val_ratio: 0.01
+  max_train_images: 0
+  max_val_images: 64
+  pattern: mixed
+  gaussian_sigma_range: [0.0, 0.01]
+
+instance_seg:
+  rgb_bg_weight: 0.2
+  rgb_edge_weight: 0.25
+  rgb_fg_threshold: 0.08
+  gen2seg_value_scale: 255.0
+  gen2seg_bg_weight: 1.0
+  gen2seg_lambda_sep: 300.0
+  gen2seg_lambda_mean: 300.0
+  gen2seg_eps: 1.0
+  gen2seg_max_instances: 125
+  gen2seg_max_non_instance_pixels: 8192
+
+loss:
+  lambda_instance: 1.0
+  lambda_dino: 0.1
+  lambda_lpips: 0.0
+  lambda_edge: 0.0
+  lpips_net: vgg
+
+train:
+  batch_size: 2
+  val_batch_size: 1
+  num_workers: 8
+  num_epochs: 10
+  max_steps: -1
+  lr: 5.0e-5
+  weight_decay: 1.0e-4
+  grad_clip_norm: 1.0
+  log_every: 20
+  preview_steps: 5000
+  checkpoint_steps: 10000
+  val_steps: 10000
+  save_top_k: 5
+
+trainer:
+  accelerator: gpu
+  devices: [0, 1]
+  strategy: ddp_find_unused_parameters_true
+  precision: bf16-mixed
+  num_sanity_val_steps: 0

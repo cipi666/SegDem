@@ -1,0 +1,303 @@
+seed: 123
+output_dir: /home/newdisk/pingc/new_8T/ctmsr_lucidflux_task_instance_seg_gen2seg_embed_gpu23
+
+data:
+  # These roots should be Hypersim converted into the same raw_lq/lin_hq/meta.jsonl
+  # layout as your LSDIR RAW datasets. The meta.jsonl "source" field is used to
+  # locate Hypersim depth/semantic labels when load_hypersim_geometry=true.
+  roots:
+    - /home/newdisk/pingc/new_8T/Hypersim_LSDIR_STYLE_RGGB_DEMOSAIC_GAUSS
+    - /home/newdisk/pingc/new_8T/Hypersim_LSDIR_STYLE_QUAD_BAYER_DEMOSAIC_GAUSS
+  load_hypersim_geometry: false
+  load_hypersim_depth: true
+  load_hypersim_normal: false
+  load_hypersim_semantic: true
+  crop_size: 512
+  val_ratio: 0.01
+  max_train_images: 0
+  max_val_images: 0
+
+detection_data:
+  # Reuse existing RAW COCO demosaicing datasets plus shared instance masks.
+  # raw_lq/lin_hq are not regenerated; this task consumes COCO instance masks.
+  roots:
+    - /home/newdisk/pingc/new_8T/COCO_RAW_RGGB_DETECTION_512
+    - /home/newdisk/pingc/new_8T/COCO_RAW_QUAD_BAYER_DETECTION_512
+  image_root: /home/newdisk/pingc/new_8T/COCO_RAW_RGGB_DETECTION_512
+  annotation_file: /home/newdisk/pingc/new_8T/COCO_RAW_RGGB_DETECTION_512/annotations/instances_raw512_instseg.json
+  annotation_name: instances_raw512_instseg.json
+  image_size: 512
+  val_ratio: 0.01
+  max_train_images: 0
+  max_val_images: 512
+  pattern: mixed
+  gaussian_sigma_range: [0.0, 0.01]
+
+trainer:
+  accelerator: gpu
+  # With CUDA_VISIBLE_DEVICES=2,3, Lightning sees those physical GPUs as local
+  # devices 0 and 1 inside this process.
+  devices: [0,1]
+  strategy: ddp_find_unused_parameters_true
+  precision: bf16-mixed
+  num_sanity_val_steps: 1
+
+train:
+  batch_size: 4
+  val_batch_size: 1
+  num_workers: 4
+  num_epochs: 20
+  lr: 5.0e-5
+  weight_decay: 1.0e-4
+  grad_clip_norm: 1.0
+  log_every: 500
+  preview_steps: 5000
+  val_steps: 5000
+  save_top_k: 5
+
+swinir:
+  use: false
+  config: /home/newdisk/pingc/SegDem/configs/train_swinir_allinone_bayer_pixelbin_linear_512.yaml
+  ckpt: /home/newdisk/pingc/new_8T/swinir_allinone_bayer_pixelbin_linear_512/checkpoints/last.ckpt
+  input_size: 128
+  sf: 4
+  embed_dim: 180
+  depths: 6,6,6,6,6,6
+  num_heads: 6,6,6,6,6,6
+  window_size: 8
+  mlp_ratio: 2.0
+  upsampler: nearest+conv
+  resi_connection: 1conv
+  use_checkpoint: false
+
+unified_base:
+  use: false
+  config: /home/newdisk/pingc/SegDem/configs/train_unified_demosaicing_lsd.yaml
+  ckpt: /home/newdisk/pingc/new_8T/unified_demosaicing_lsd_single_quad/checkpoints/last.ckpt
+  filters: 64
+  depth: 2
+  n_resblocks: 20
+
+model:
+  # Instance segmentation now follows the original demosaicing flow:
+  # EDMUNet starts from the COCO/LSDIR demosaicing checkpoint and is then
+  # task-finetuned with language/instruction conditioning. DINO supplies a
+  # metadata-calibrated dense visual prior; Qwen instruction keeps the task
+  # routing explicit.
+  resume: /home/newdisk/pingc/new_8T/ctmsr_lucidflux_scene_lsd_coco_demosaic_instruction_dino_finetune/checkpoints/last-v1.ckpt
+  img_resolution: 128
+  scale: 4
+  cond_channels: 768
+  sigma_train: 0.01
+  use_fp16: false
+  model_channels: 128
+  embedding_type: positional
+  fourier_scale: 8
+  encoder_type: standard
+  decoder_type: standard
+  channel_mult_noise: 1
+  channel_mult_emb: 4
+  resample_filter: [1, 1]
+  channel_mult: [1, 2, 2, 2]
+  attn_resolutions: [64, 32, 16]
+  dropout: 0.1
+  sigma_data: 0.5
+  sigma_min: 0
+  swin: true
+  upsampler: nearest
+  res_con: false
+  swin_params:
+    embed_dim: 128
+    use_conv: true
+    num_heads: 4
+    window_size: 8
+    depth: 1
+    patch_size: 1
+    mlp_ratio: 4
+    qkv_bias: true
+    drop: 0.0
+    attn_drop: 0.0
+    drop_path: 0.0
+    use_checkpoint: false
+    patch_norm: false
+
+raw_condition:
+  use_unified_sparse: false
+  hidden_channels: 64
+  residual_scale: 0.25
+
+input:
+  mode: linear_gt
+  use_pixel_unshuffle_condition: false
+
+clip_prior:
+  enable: false
+  source: text
+  open_clip_root: /home/newdisk/pingc/VLU-Net
+  model_name: ViT-B-32
+  pretrained: laion2b_s34b_b79k
+  input_size: 224
+  embed_dim: 512
+  prior_channels: 512
+  prompt: "instance segmentation: find every object region and predict accurate object masks in a linear RGB scene"
+
+dino_prior:
+  enable: true
+  model_path: /home/newdisk/pingc/new_8T/modelscope/dinov2-base
+  input_size: 224
+  hidden_size: 768
+  token_grid: 16
+  prior_channels: 768
+  finetune: true
+  train_last_n_blocks: 2
+  train_norm: true
+  lr: 1.0e-5
+  weight_decay: 1.0e-4
+
+backbone_lora:
+  enable: false
+  rank: 4
+  alpha: 4.0
+  # Small LoRA adaptation for the frozen EDMUNet scene backbone. Keep this
+  # narrow: decoder/mid/encoder layers adapt segmentation features without full
+  # demosaicing backbone finetuning.
+  target_keywords: [dec, mid, enc]
+
+multitask:
+  enable: true
+  task: instance_seg
+  # Vision-Banana-style task-specific finetuning: EDMUNet directly predicts a
+  # 3-channel RGB-coded instance mask. The FPN side branch only supplies
+  # task-representation tokens for DINO-prior alignment.
+  train_full_model: true
+  predict_depth: false
+  predict_seg: false
+  fpn_channels: 128
+  num_seg_classes: 40
+  ignore_index: 255
+  seg_label_offset: 0
+  fpn_feature_names:
+    - 16x16_in1
+    - 32x32_block4
+    - 64x64_block4
+    - 128x128_block4
+
+dino:
+  enable: false
+  model_path: /home/newdisk/pingc/new_8T/modelscope/dinov2-base
+  input_size: 224
+  use_decoder_aux: false
+  hidden_size: 768
+  token_grid: 16
+  mask_ratio: 0.4
+  loss_type: smooth_l1
+
+loss:
+  recon_type: charbonnier
+  # The demosaicing trunk is already pretrained and frozen here. Instance
+  # segmentation trains task routing adapters plus a SAM-style mask decoder.
+  lambda_lin: 0.0
+  lambda_srgb: 0.0
+  lambda_edge: 0.0
+  lambda_depth: 0.0
+  lambda_depth_grad: 0.0
+  lambda_seg: 0.0
+  lambda_seg_dice: 0.5
+  lambda_det: 0.0
+  lambda_det_obj: 1.0
+  det_obj_neg_weight: 0.25
+  det_assign_topk: 10
+  det_assign_alpha: 0.5
+  det_assign_beta: 6.0
+  lambda_det_text_align: 0.0
+  lambda_det_box: 2.0
+  lambda_det_cls: 1.0
+  lambda_det_mask: 0.0
+  det_mask_max_pos: 64
+  lambda_inst: 1.0
+  lambda_inst_gen2seg_embed: 1.0
+  lambda_inst_mask: 1.0
+  lambda_inst_mask_dice: 1.0
+  lambda_inst_mask_focal: 1.0
+  lambda_inst_mask_boundary: 0.25
+  inst_focal_alpha: 0.25
+  inst_focal_gamma: 2.0
+  lambda_inst_residual: 0.05
+  lambda_inst_obj: 1.0
+  lambda_inst_iou: 0.5
+  lambda_inst_region_proto: 0.1
+  inst_region_mask_aug_prob: 0.5
+  inst_region_mask_aug_keep: 0.85
+  inst_match_size: 128
+  lambda_lpips: 0.0
+  lambda_dino: 0.0
+  lambda_clip_repr: 0.0
+  lambda_dino_prior_repr: 0.1
+
+instance_seg:
+  output_mode: vision_banana_rgb
+  # Gen2Seg-style mode: the full diffusion U-Net main RGB output is finetuned
+  # directly into a 3-channel instance embedding image. This avoids the weak
+  # lightweight side generator and uses the pretrained generator path itself.
+  use_main_pred_as_rgb_code: true
+  predict_rgb_code: false
+  # Keep fixed-color RGB reconstruction weak; Gen2Seg-style compact/separated
+  # instance embedding is the main supervision for this 3-channel output.
+  rgb_bg_weight: 0.05
+  rgb_edge_weight: 0.05
+  rgb_fg_threshold: 0.08
+  gen2seg_bg_weight: 1.0
+  gen2seg_lambda_sep: 300.0
+  gen2seg_lambda_mean: 300.0
+  gen2seg_value_scale: 255.0
+  gen2seg_max_instances: 125
+  gen2seg_max_non_instance_pixels: 8192
+  gen2seg_teacher_prob: 0.5
+  gen2seg_state_noise_min: 0.0
+  gen2seg_state_noise_max: 0.25
+  num_queries: 100
+  token_grid: 32
+  num_heads: 8
+  decoder_layers: 4
+  mask_feature_channels: 256
+  use_mask_diffusion: true
+  mask_noise_min: 0.15
+  mask_noise_max: 0.65
+  mask_teacher_prob: 0.5
+  ffn_ratio: 4.0
+  dropout: 0.0
+
+detection:
+  num_classes: 80
+  embed_dim: 512
+  temperature: 0.07
+  num_scales: 3
+  nms_iou_threshold: 0.6
+  preview_score_threshold: 0.05
+  preview_max_detections: 20
+  predict_masks: false
+  mask_dim: 32
+  mask_proto_channels: 128
+  use_qwen_text_embeddings: false
+  freeze_text_embeddings: true
+  text_prompt_format: "{}"
+  qwen_model_path: /home/newdisk/pingc/new_8T/AgentIG/package/Qwen2.5-VL
+  class_texts_json: /path/to/coco_class_texts.json
+  text_embedding_cache: /path/to/openclip_coco_text_embeddings.pt
+  text_batch_size: 8
+  text_max_length: 64
+
+instruction:
+  use_qwen: true
+  task: instance_seg
+  prompt: "Segment every visible COCO object instance from the RAW Bayer scene state. Convert the RAW-conditioned U-Net representation into a mask-centric region representation with instance-level boundaries."
+  qwen_model_path: /home/newdisk/pingc/new_8T/AgentIG/package/Qwen2.5-VL
+  embedding_cache: /home/newdisk/pingc/new_8T/ctmsr_lucidflux_instruction_raw_instance_seg/qwen_instruction_instance_seg.pt
+  max_length: 96
+  # Insert small trainable instruction adapters into selected frozen EDMUNet
+  # decoder blocks. The feature stream is task-routed before it reaches the
+  # instance mask decoder.
+  inject_into_backbone: true
+  inject_into_main_path: true
+  adapter_bottleneck_ratio: 4
+  adapter_init_scale: 1.0e-3

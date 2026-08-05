@@ -1,0 +1,142 @@
+seed: 123
+output_dir: /home/newdisk/pingc/new_8T/ctmsr_lucidflux_raw_linear_unified_base_lsd_coco_dino_finetune
+
+data:
+  root: /home/newdisk/pingc/new_8T/LSDIR_RAW_RGGB_DEMOSAIC_GAUSS
+  roots:
+    - /home/newdisk/pingc/new_8T/LSDIR_RAW_RGGB_DEMOSAIC_GAUSS
+    - /home/newdisk/pingc/new_8T/LSDIR_RAW_QUAD_BAYER_DEMOSAIC_GAUSS
+    - /home/newdisk/pingc/new_8T/COCO_RAW_RGGB_DETECTION_512
+    - /home/newdisk/pingc/new_8T/COCO_RAW_QUAD_BAYER_DETECTION_512
+  load_hypersim_geometry: false
+  load_hypersim_depth: false
+  load_hypersim_normal: false
+  load_hypersim_semantic: false
+  crop_size: 512
+  val_ratio: 0.01
+  max_train_images: 0
+  # Four roots are used, so 64 means about 256 validation samples total.
+  max_val_images: 64
+
+trainer:
+  accelerator: gpu
+  devices: [0,1]
+  strategy: ddp_find_unused_parameters_true
+  precision: bf16-mixed
+  num_sanity_val_steps: 1
+
+train:
+  batch_size: 4
+  val_batch_size: 1
+  num_workers: 4
+  num_epochs: 10
+  lr: 5.0e-5
+  weight_decay: 0.0
+  grad_clip_norm: 1.0
+  log_every: 10
+  preview_steps: 10000
+  val_steps: 10000
+  save_top_k: 5
+
+swinir:
+  use: false
+  config: /home/newdisk/pingc/SegDem/configs/train_swinir_allinone_bayer_pixelbin_linear_512.yaml
+  ckpt: /home/newdisk/pingc/new_8T/swinir_allinone_bayer_pixelbin_linear_512/checkpoints/last.ckpt
+  input_size: 128
+  sf: 4
+  embed_dim: 180
+  depths: 6,6,6,6,6,6
+  num_heads: 6,6,6,6,6,6
+  window_size: 8
+  mlp_ratio: 2.0
+  upsampler: nearest+conv
+  resi_connection: 1conv
+  use_checkpoint: true
+
+unified_base:
+  use: true
+  config: /home/newdisk/pingc/SegDem/configs/train_unified_demosaicing_lsd.yaml
+  ckpt: /home/newdisk/pingc/new_8T/unified_demosaicing_lsd_single_quad/checkpoints/last.ckpt
+  filters: 64
+  depth: 2
+  n_resblocks: 20
+
+model:
+  resume: /home/newdisk/pingc/new_8T/ctmsr_lucidflux_raw_linear_unified_base_single_quad/checkpoints/epoch_0000-psnr_lin_40.769-psnr_srgb_32.132.ckpt
+  img_resolution: 128
+  scale: 4
+  cond_channels: 52
+  sigma_train: 0.01
+  use_fp16: false
+  model_channels: 128
+  embedding_type: positional
+  fourier_scale: 8
+  encoder_type: standard
+  decoder_type: standard
+  channel_mult_noise: 1
+  channel_mult_emb: 4
+  resample_filter: [1, 1]
+  channel_mult: [1, 2, 2, 2]
+  attn_resolutions: [64, 32, 16]
+  dropout: 0.1
+  sigma_data: 0.5
+  sigma_min: 0
+  swin: true
+  upsampler: nearest
+  res_con: false
+  swin_params:
+    embed_dim: 128
+    use_conv: true
+    num_heads: 4
+    window_size: 8
+    depth: 1
+    patch_size: 1
+    mlp_ratio: 4
+    qkv_bias: true
+    drop: 0.0
+    attn_drop: 0.0
+    drop_path: 0.0
+    use_checkpoint: false
+    patch_norm: false
+
+raw_condition:
+  use_unified_sparse: true
+  hidden_channels: 64
+  residual_scale: 0.25
+
+multitask:
+  enable: false
+  fpn_channels: 128
+  num_seg_classes: 0
+  ignore_index: 255
+  seg_label_offset: 0
+  fpn_feature_names:
+    - 16x16_in1
+    - 32x32_block4
+    - 64x64_block4
+    - 128x128_block4
+
+dino:
+  enable: true
+  model_path: /home/newdisk/pingc/new_8T/modelscope/dinov2-base
+  input_size: 224
+  use_decoder_aux: true
+  target_space: dino_tokens
+  hidden_size: 768
+  token_grid: 16
+  mask_ratio: 0.4
+  loss_type: smooth_l1
+  final_weight: 1.0
+  aux_weight: 0.3
+
+loss:
+  recon_type: charbonnier
+  lambda_lin: 1.0
+  lambda_srgb: 1.0
+  lambda_lpips: 0.4
+  lambda_dino: 0.1
+  lambda_edge: 0.1
+  lambda_depth: 0.0
+  lambda_seg: 0.0
+  lambda_seg_dice: 0.5
+  lambda_normal: 0.0
