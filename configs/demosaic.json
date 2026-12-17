@@ -1,0 +1,18 @@
+{
+  "stage": "demosaic",
+  "train": "data/lsdir/train.jsonl",
+  "val": "data/lsdir/val.jsonl",
+  "output": "runs/demosaic",
+  "teacher": "weights/dinov2-base",
+  "embedding": "weights/demosaic.pt",
+  "proxy": "weights/jd3net.pt",
+  "decoder": "runs/pretrain/best.pt",
+  "epochs": 10,
+  "batch_size": 2,
+  "workers": 4,
+  "lr": 0.00002,
+  "weight_decay": 0,
+  "clip_norm": 1.0,
+  "drop_ratio": 0.4,
+  "seed": 123
+}

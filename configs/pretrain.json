@@ -1,0 +1,16 @@
+{
+  "stage": "pretrain",
+  "train": "data/coco/train.jsonl",
+  "val": "data/coco/val.jsonl",
+  "output": "runs/pretrain",
+  "teacher": "weights/dinov2-base",
+  "embedding": "weights/pretrain.pt",
+  "epochs": 5,
+  "batch_size": 2,
+  "workers": 8,
+  "lr": 0.00005,
+  "weight_decay": 0.0001,
+  "clip_norm": 1.0,
+  "drop_ratio": 0.4,
+  "seed": 123
+}

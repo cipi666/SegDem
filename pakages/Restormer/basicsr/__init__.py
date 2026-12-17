@@ -1,2 +1,0 @@
-"""Restormer BasicSR namespace."""
-

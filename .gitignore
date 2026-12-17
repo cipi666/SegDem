@@ -1,0 +1,42 @@
+# Private data, model artifacts and generated outputs
+/data/
+/datasets/
+/runs/
+/results/
+/weights/
+/checkpoints/
+/experiments/
+/logs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+*.pkl
+*.npy
+*.npz
+*.raw
+*.dng
+*.h5
+*.tar*
+*.zip
+*.log
+*.jsonl
+
+# Development files
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.vscode/
+.idea/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Local-only research and preparation files
+/engine/
+/tools/
+/docs/

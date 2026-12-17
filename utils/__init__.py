@@ -1,1 +1,1 @@
-"""Utility functions for SegDem experiments."""
+"""Data loading, rendering, metrics and model I/O."""
