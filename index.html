@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SegDem — Segmentation helps Demosaicing · ICLR 2027</title>
+<meta name="description" content="SegDem transfers a decoder trained on instance segmentation to RAW demosaicing. Explore full-resolution photographs and interactive comparisons for Single and Quad Bayer.">
+<meta name="theme-color" content="#080c10">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="library" aria-hidden="true">
+ <defs>
+  <filter id="camera-linear" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+   <feComponentTransfer><feFuncR type="table"/><feFuncG type="table"/><feFuncB type="table"/></feComponentTransfer>
+   <!-- Mean of the four example XYZ-to-camera matrices in Unprocessing,
+        composed with linear sRGB-to-XYZ, row-normalized, then divided by WB. -->
+   <feColorMatrix type="matrix" values="0.3004677 0.1262472 0.0384015 0 0
+      0.0825579 0.7557543 0.1616878 0 0
+      0.0085556 0.1323642 0.4473155 0 0
+      0 0 0 1 0"/>
+  </filter>
+  <filter id="mono" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+   <feColorMatrix type="matrix" values="1 1 1 0 0  1 1 1 0 0  1 1 1 0 0  0 0 0 1 0"/>
+   <feComponentTransfer>
+    <feFuncR type="gamma" amplitude="1" exponent="0.5" offset="0"/>
+    <feFuncG type="gamma" amplitude="1" exponent="0.5" offset="0"/>
+    <feFuncB type="gamma" amplitude="1" exponent="0.5" offset="0"/>
+   </feComponentTransfer>
+  </filter>
+ </defs>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></symbol>
+ <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+ <symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/><path d="M13 2v6h6M8.5 12H15m-6.5 4H15"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+ <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.1" ry="9.4"/><path d="M3 12h18"/></symbol>
+ <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.1"/><path d="m3 6 9 7 9-7"/></symbol>
+ <symbol id="i-git" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .9A11.2 11.2 0 0 0 8.46 22.7c.56.1.76-.24.76-.54l-.01-2.12c-3.11.68-3.77-1.32-3.77-1.32-.51-1.3-1.24-1.64-1.24-1.64-1.02-.7.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 1.71 2.62 1.22 3.26.93.11-.72.4-1.22.72-1.5-2.48-.28-5.1-1.24-5.1-5.53 0-1.22.44-2.22 1.16-3.01-.11-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.22 2.68.11 2.96.72.79 1.16 1.79 1.16 3.01 0 4.3-2.62 5.24-5.11 5.52.4.35.76 1.03.76 2.08l-.01 3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .9Z"/></symbol>
+ <symbol id="i-laurel" viewBox="0 0 26 32"><g fill="currentColor" stroke="none"><path d="M24 30C9 28 4 15 13 3 6 15 10 25 24 29Z"/><path d="M9.8 9.1C9 4.5 11.8 2 15.5.5c0 3.5-2.1 6.1-5.7 8.6ZM8.4 14C4 11.6 4 7 4 5c3.4 1.8 5.1 5 4.4 9Zm.3 4.2C4.6 18 1.9 14.4 1 12c3.2.4 6.3 2.4 7.7 6.2Zm2 4.7c-5 1.1-8.2-1.6-10-4.2 4.5-.4 7.7 1.6 10 4.2Zm3.8 3.8c-4.3 2.2-8.6.6-11.3-1.9 3.9-1.1 7.7-.3 11.3 1.9Zm5.7 2.3c-3.6 3.1-8 3.2-11.3 1.6 3.2-2.4 7.7-2.8 11.3-1.6ZM9 14c.4-3.7 2.2-5.7 5.8-6.3-.6 3.1-2.5 5-5.8 6.3Zm1 5c-1.1-3.3.7-6.5 3.8-7.5.1 3.2-1.2 5.7-3.8 7.5Zm2.8 4.1c-1.9-3.2-.8-6.2 1.7-8.1.9 3.1.3 5.8-1.7 8.1ZM17 26c-3.4-2.9-2.9-5.5-1.3-8.2 1.7 2.3 2.4 5.1 1.3 8.2Zm5 2c-3.5-1.8-4.5-4.9-3.6-7.3 2.8 1.8 3.6 4.4 3.6 7.3Z"/></g></symbol>
+</svg>
+<header id="header">
+ <div class="wrap nav">
+  <a href="#top" class="brand"><img src="assets/mark.svg" width="32" height="32" alt="">SegDem</a>
+  <nav id="nav">
+    <a href="#overview" data-zh="概览">Overview</a><a href="#evidence" data-zh="机制实验">Evidence</a><a href="#method" data-zh="方法">Method</a><a href="#results" data-zh="实验结果">Results</a><a href="#citation" data-zh="引用">Citation</a>
+  </nav>
+  <button id="lang" aria-label="Switch language"><svg><use href="#i-globe"/></svg><span data-zh="EN">中文</span></button>
+  <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></svg></button>
+ </div>
+</header>
+<main>
+<section id="top" class="hero">
+ <div class="stage" aria-hidden="true">
+  <div class="planes">
+    <img id="photo" src="assets/hilltown.png" alt="" fetchpriority="high">
+    <img id="linear" src="assets/hilltown.png" alt="">
+    <canvas id="mosaic" width="480" height="320"></canvas>
+  </div>
+  <div class="shade"></div>
+
+ </div>
+ <div class="wrap hero-wrap">
+  <div class="intro">
+   <div class="venue"><svg><use href="#i-laurel"/></svg>ICLR 2027 Accepted<svg><use href="#i-laurel"/></svg></div>
+   <h1>Seg<span>Dem</span><span class="sr">: Segmentation helps Demosaicing</span></h1>
+   <div class="title" aria-hidden="true">Segmentation <i>helps</i> Demosaicing</div>
+   <p class="deck" data-zh="SegDem 从实例分割中学习哪些像素属于同一物体，用这一线索恢复拜耳传感器没有采到的颜色。">SegDem learns which pixels belong together to recover the colors a Bayer sensor leaves unmeasured.</p>
+   <div class="people">
+    <span><a href="mailto:pingchen2004@gmail.com">Ping Chen</a><sup>1</sup></span>
+    <span>Xiangming Wang<sup>1</sup></span>
+    <span>Yongyong Chen<sup>1</sup></span>
+    <span>Jiezhang Cao<sup>2</sup></span>
+    <span>Kai Zhang<sup>3</sup></span>
+    <span>Jingyong Su<sup>1</sup></span>
+    <span>Jie Liu<sup>1</sup></span>
+    <span><a href="mailto:haijin.zeng2018@gmail.com" title="Corresponding author">Haijin Zeng<sup>1 <svg><use href="#i-mail"/></svg></sup></a></span>
+   </div>
+   <div class="schools">
+     <span><sup>1</sup><span data-zh="哈尔滨工业大学（深圳）">Harbin Institute of Technology, Shenzhen</span></span>
+     <span><sup>2</sup><span data-zh="上海交通大学">Shanghai Jiao Tong University</span></span>
+     <span><sup>3</sup><span data-zh="南京大学（苏州）">Nanjing University (Suzhou)</span></span>
+   </div>
+   <div class="actions">
+    <a class="pill primary" href="SegDem.pdf" target="_blank" rel="noopener" id="paper" title="SegDem · ICLR 2027 (PDF)"><svg><use href="#i-paper"/></svg><span data-zh="论文">Paper</span></a>
+    <a class="pill" href="https://arxiv.org/abs/2608.07916" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 3l16 18m-3-19L6 16c-2.6 3.5.6 6 3.3 3.6l1.7-2M14 8l3.3-4.4M8.6 8.3l-3.7-5" stroke-width="2.1"/></svg>arXiv</a>
+    <a class="pill" id="code" href="https://github.com/cipi666/SegDem" target="_blank" rel="noopener"><svg><use href="#i-git"/></svg><span data-zh="代码">Code</span></a>
+    <a class="pill" href="#citation"><svg viewBox="0 0 24 24"><path d="M9 3C3 3 10 12 3 12c7 0 0 9 6 9M15 3c6 0-1 9 6 9-7 0 0 9-6 9"/></svg>BibTeX</a>
+   </div>
+  </div>
+  <div class="hero-bottom">
+   <a href="#overview" class="scroll"><svg><use href="#i-next"/></svg><span data-zh="探索研究">Explore the research</span></a>
+   <div class="carousel" role="group" aria-label="Photographs from the paper">
+    <button class="round prev" aria-label="Previous photograph"><svg><use href="#i-next"/></svg></button>
+    <div id="thumbs">
+     <button aria-pressed="true"><img src="assets/hilltown.png" alt="Hilltop village" data-cn="山城"></button>
+     <button aria-pressed="false"><img src="assets/courtyard.png" alt="Courtyard" data-cn="庭院"></button>
+     <button aria-pressed="false"><img src="assets/bridge.png" alt="Illuminated footbridge" data-cn="夜间天桥"></button>
+     <button aria-pressed="false"><img src="assets/squirrel.png" alt="Squirrel" data-cn="松鼠"></button>
+     <button aria-pressed="false"><img src="assets/skyline.png" alt="City skyline" data-cn="城市天际线"></button>
+    </div>
+    <button class="round next" aria-label="Next photograph"><svg><use href="#i-next"/></svg></button>
+   </div>
+  </div>
+  <div class="finder" data-mode="0">
+   <div id="cuts">
+    <div class="cut" role="slider" tabindex="0" aria-label="RAW and linear RGB divider" aria-orientation="horizontal" aria-valuenow="30">
+     <span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span>
+    </div>
+    <div class="cut" role="slider" tabindex="0" aria-label="Linear RGB and sRGB divider" aria-orientation="horizontal" aria-valuenow="61">
+     <span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span>
+    </div>
+    <div class="stages" aria-hidden="true"><b>RAW</b><b>Linear RGB</b><b>sRGB</b></div>
+   </div>
+   <div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+   <div class="frame-label">
+    <svg viewBox="0 0 24 24"><path d="M2 7h4l2-3h8l2 3h4v13H2z"/><circle cx="12" cy="13" r="4"/><path d="M18.5 10h.5"/></svg>
+    <span id="frame-id">01 / 05</span><span class="resolution" data-zh="成像示意">Imaging demo</span>
+   </div>
+
+   <button class="open-photo" aria-label="Expand imaging demo" title="Expand imaging demo"><svg><use href="#i-expand"/></svg></button>
+   <div class="exposure">
+    <svg viewBox="0 0 128 40" preserveAspectRatio="none" role="img" aria-label="Brightness histogram of the full RGB photograph"><path id="hist"></path></svg>
+    <span class="ev" aria-hidden="true"></span>
+   </div>
+   <div class="sensor" role="group" aria-label="Imaging stage">
+    <button aria-pressed="true" aria-label="Split view" title="Split view"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M11 4 6 20M18 4l-5 16"/></svg></button>
+    <button aria-pressed="false">RAW</button>
+    <button aria-pressed="false">Linear RGB</button>
+    <button aria-pressed="false">sRGB</button>
+   </div>
+   <div class="view-meta">
+    <button id="cfa" aria-pressed="false" title="Switch between RGGB and Quad Bayer"><i></i><span>RGGB</span><svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4m5 12H5l4 4"/></svg></button>
+    <button class="sim-label" id="explain" aria-haspopup="dialog"><span data-zh="RAW 和线性 RGB 由 sRGB 模拟">RAW and linear RGB simulated from sRGB</span> <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></svg></button>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="block wrap overview" id="overview">
+ <div class="copy">
+  <div class="eyebrow"><span>01</span><b data-zh="概览">Overview</b></div>
+  <h2 data-zh="颜色变了，物体就变了吗？">A change in color can mean a shadow or an object boundary.</h2>
+  <p data-zh="一堵墙可以一半向阳、一半背阴，墙和身后的屋顶却可能颜色相近。遇到这些情况，仅凭相邻的红、绿、蓝采样，很难判断哪些观测适合用来恢复缺失通道。">Sunlight and shade can split a wall into two colors. A roof behind it may be almost the same color as the wall. In both cases, a Bayer sensor leaves two channels unobserved at each pixel, and local color alone can be ambiguous.</p>
+  <p data-zh="分割和去马赛克都需要理解同一场景里的物体结构。SegDem 先让解码器学习哪些像素属于同一物体，再迁移解码器权重，让模型结合区域关系和局部 RAW 测量，恢复随纹理、材质和光照变化的颜色。">Learning which pixels belong together helps a decoder interpret sparse color samples. SegDem transfers that knowledge through the decoder weights. During reconstruction, local RAW measurements guide how colors vary across the object's textures, materials and shadows.</p>
+  <a class="text-link jump" href="#evidence"><span data-zh="查看物体内部的恢复效果">See what changes inside objects</span><svg><use href="#i-next"/></svg></a>
+  <button class="text-link" id="abstract"><span data-zh="阅读英文摘要">Read full abstract</span><svg><use href="#i-next"/></svg></button>
+ </div>
+ <div class="study">
+   <div class="study-head">
+    <span data-zh="消融实验 · Quad Bayer">Ablation · Quad Bayer</span>
+    <div class="tabs" id="cases"><button aria-pressed="true" data-zh="湖景">Lake</button><button aria-pressed="false" data-zh="曲线">Curve</button></div>
+   </div>
+   <div class="study-pics" id="study-pics"></div>
+   <div class="note" data-zh="上排为重建结果，下排为对应的误差图。">Reconstructed images above, corresponding error maps below.</div>
+ </div>
+</section>
+<section class="block wrap" id="evidence">
+ <div class="eyebrow"><span>02</span><b data-zh="机制实验">Evidence</b></div>
+ <div class="results-head">
+  <h2 data-zh="物体内部也能恢复更准确的颜色">Better color recovery inside objects</h2>
+  <span class="source" data-zh="修订稿  /  图 4">Revised paper  /  Fig. 4</span>
+ </div>
+ <p class="lead" data-zh="去掉物体边缘向内 5 像素的区域，只评估 CFA 未采到的颜色通道。与未预训练的 Restormer 相比，SegDem(R) 在物体内部的平均绝对误差分别降低了 4.99% 和 4.29%，内部强梯度与高纹理区域也有改善。">We exclude a five-pixel band along each object contour and measure only the missing color channels. Compared with Restormer trained without Stage 1, SegDem(R) reduces mean absolute error inside objects by 4.99% on Single Bayer and 4.29% on Quad Bayer.</p>
+ <figure class="paper-fig">
+  <button class="diagram" id="structure" aria-label="Enlarge Figure 4">
+   <img src="assets/structure.png" width="2190" height="914" alt="Figure 4. Gains in missing-channel PSNR and MAE by region, with four decoder feature measurements below." loading="lazy">
+   <span class="expand"><svg><use href="#i-expand"/></svg></span>
+  </button>
+  <div class="chart-key">
+    <span data-zh="下排柱状图从左到右">Bottom bars, left to right</span>
+    <span><i></i><b data-zh="从头训练">From scratch</b></span>
+    <span><i></i><b data-zh="实例预训练后">After pretraining</b></span>
+    <span><i></i><b data-zh="去马赛克微调后">After fine-tuning</b></span>
+  </div>
+  <figcaption class="note" data-zh="* Overall 是 LSDIR 全图线性 RGB 的 PSNR 增益（表 4）。其余折线数据来自 COCO，只统计缺失通道。">* Overall reports whole-image linear RGB PSNR gains on LSDIR (Table 4). All regional points measure only missing channels on held-out COCO images.</figcaption>
+ </figure>
+ <div class="readouts">
+  <article>
+   <span class="source" data-zh="上排  /  缺失颜色恢复">Top  /  Missing colors</span>
+   <h3 data-zh="越过轮廓，收益依然存在">The gains extend past the contour</h3>
+   <p data-zh="Single / Quad Bayer 的内部 PSNR 增益为 0.137 / 0.097 dB，高于边界带的 0.096 / 0.061 dB。在物体内部纹理最强的四分之一区域，MAE 仍降低 2.76% / 2.31%。">Interior PSNR gains reach 0.137 / 0.097 dB for Single / Quad Bayer, compared with 0.096 / 0.061 dB at the boundary. Even in the most textured quarter of the interior, MAE falls by 2.76% / 2.31%.</p>
+  </article>
+  <article>
+   <span class="source" data-zh="下排  /  解码器表征">Bottom  /  Decoder features</span>
+   <h3 data-zh="迁移后，解码器仍能区分区域">Region separation survives transfer</h3>
+   <p data-zh="预训练使跨区域相似度从 0.64 降至 0.30，区域内相似度从 0.68 变为 0.65。区域分离度从 0.03 增至 0.36，微调后仍有 0.26。此时边界对比度为 0.25，低于从头训练的 0.31，说明增强的是区域区分能力。">Pretraining reduces similarity across regions from 0.64 to 0.30 while within-region similarity stays near 0.65. The separation gap rises from 0.03 to 0.36 and remains at 0.26 after fine-tuning, even as boundary contrast stays below the scratch baseline (0.25 vs. 0.31).</p>
+  </article>
+ </div>
+ <details class="protocol">
+  <summary data-zh="区域划分、置信区间与完整数值">Region definitions, confidence intervals and values</summary>
+  <p data-zh="评测使用 1,171 张留出的 COCO 图像，每种 CFA 含 7,223 个实例。将掩码向内腐蚀 5 像素得到内部，余下的内侧带为边界。每个实例内部按梯度或纹理分数各取前 25%。各区域增益的配对实例自举 95% 置信区间均高于零。">The evaluation covers 1,171 held-out COCO images and 7,223 instances per layout. Eroding each mask by five pixels defines the interior. The remaining inner band defines the boundary. High-gradient and high-texture subsets use the top 25% of each score within each interior. Paired-instance bootstrap 95% confidence intervals for all regional gains lie above zero.</p>
+  <div class="table-wrap" tabindex="0">
+   <table><thead><tr><th rowspan="2" data-zh="区域">Region</th><th colspan="2">Single Bayer</th><th colspan="2">Quad Bayer</th></tr>
+    <tr><th>ΔPSNR (dB)</th><th data-zh="MAE 降幅">MAE reduction</th><th>ΔPSNR (dB)</th><th data-zh="MAE 降幅">MAE reduction</th></tr></thead>
+    <tbody>
+     <tr><th data-zh="实例内部">Interior</th><td>+0.137</td><td>4.99%</td><td>+0.097</td><td>4.29%</td></tr>
+     <tr><th data-zh="边界带">Boundary</th><td>+0.096</td><td>3.87%</td><td>+0.061</td><td>3.25%</td></tr>
+     <tr><th data-zh="内部强梯度">High-gradient interior</th><td>+0.061</td><td>2.07%</td><td>+0.042</td><td>1.73%</td></tr>
+     <tr><th data-zh="内部高纹理">High-texture interior</th><td>+0.089</td><td>2.76%</td><td>+0.064</td><td>2.31%</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </details>
+ <div class="ablate">
+  <div class="results-head"><h3 data-zh="保留 DINOv2，实例监督还能带来什么？">What does instance supervision add to DINOv2?</h3>
+   <div class="tabs" id="abmetric" role="group" aria-label="Ablation metric"><button aria-pressed="true">Linear PSNR</button><button aria-pressed="false">sRGB PSNR</button><button aria-pressed="false">LPIPS</button></div>
+  </div>
+  <p data-zh="两组 EDMUNet 在相同 COCO 图像上训练 5 轮，均使用 DINOv2 对齐，再在 LSDIR 上进行相同的 10 轮重建微调。加入实例头和实例监督后，两种阵列的五项重建指标均有改善。">Both EDMUNet runs use five epochs of DINOv2 alignment on the same COCO images and ten identical epochs of demosaicing on LSDIR. Adding the instance head and its losses improves all five metrics on both layouts.</p>
+  <div id="contrast" aria-live="polite"></div>
+  <div class="note" data-zh="表 6 · 左侧为第一阶段仅保留 DINOv2 对齐，右侧为完整 SegDem(E)。">Table 6 · DINOv2-only pretraining on the left, full SegDem(E) on the right.</div>
+ </div>
+ <details class="protocol">
+  <summary data-zh="对照实验 · 预训练、骨干网络与 RAW 条件">More controls on pretraining, backbones and RAW inputs</summary>
+  <div class="tabs" id="extra" role="group" aria-label="Additional experiments">
+   <button aria-pressed="true" data-zh="预训练">Pretraining</button><button aria-pressed="false" data-zh="骨干网络">Backbones</button><button aria-pressed="false" data-zh="RAW 条件">RAW inputs</button>
+  </div>
+  <div class="table-wrap" tabindex="0"><table id="other-table"></table></div>
+  <p id="other-note"></p>
+  <p data-zh="附录 H 的收敛性对照中，有任务条件时训练 L1 在第 1 轮降至约 0.04，无任务条件时在第 3 轮左右达到相同水平。第 10 轮的重建指标接近。">In the appendix convergence study, task conditioning brings the training L1 loss to about 0.04 in epoch one, compared with roughly epoch three without conditioning. Final reconstruction metrics are similar after ten epochs.</p>
+ </details>
+</section>
+<section class="band" id="method">
+ <div class="block wrap">
+  <div class="eyebrow"><span>03</span><b data-zh="方法">Method</b></div>
+  <h2 data-zh="从分割到去马赛克，迁移解码器权重">From segmentation to demosaicing</h2>
+  <div class="steps">
+   <article><h3><span>01</span><span data-zh="学习物体区域与边界">Learn where objects begin and end</span></h3>
+    <p data-zh="在 COCO 上，实例编码损失让同一物体的预测编码更接近，轮廓损失约束边界。约束施加在输出编码图上，中间特征仍可保留纹理与光照变化。DINOv2 为各个空间位置提供语义参考。">Each COCO instance gets a distinct code. The loss pulls predicted codes together within an object and separates them across instances. Contour losses supervise the outline. Applying these constraints to the code map leaves room for texture and shading in intermediate features.</p>
+   </article>
+   <article><h3><span>02</span><span data-zh="迁移解码器，恢复缺失的颜色">Transfer the decoder to RAW</span></h3>
+    <p data-zh="将解码器权重迁移到重建网络，输入粗略 RGB 估计与按 CFA 位置组织的 RAW 观测。两阶段都用冻结的 DINOv2 提供空间语义参考。推理时无需分割头、实例掩码或 DINOv2。">The pretrained decoder learns to reconstruct linear RGB from a coarse estimate and the measured CFA samples. Frozen DINOv2 features provide a spatial reference in both training stages. Inference needs no instance masks, segmentation head or DINOv2 encoder.</p>
+   </article>
+  </div>
+  <button class="diagram" id="architecture" aria-label="Expand architecture diagram">
+   <img src="assets/architecture.png" alt="Two training stages with decoder weight transfer, RAW conditioning, and DINOv2 alignment." loading="lazy">
+   <span class="expand"><svg><use href="#i-expand"/></svg></span>
+  </button>
+  <p class="caption" data-zh="红色虚线表示解码器权重迁移，金色虚线表示训练时使用的 DINOv2 监督。">The red dashed arrow shows decoder weight transfer. Gold arrows indicate DINOv2 supervision during training.</p>
+ </div>
+</section>
+<section id="results" class="block wrap">
+ <div class="eyebrow"><span>04</span><b data-zh="实验结果">Results</b></div>
+ <div class="results-head"><h2 data-zh="重建细节对比">Reconstruction details</h2>
+ <p class="hint"><svg viewBox="0 0 24 24"><path d="M2 12h20m-16-4-4 4 4 4m12-8 4 4-4 4M12 3v18"/></svg><span data-zh="左右拖动，比较相同区域">Drag the divider to compare</span></p></div>
+ <div class="compare-grid" id="comparisons"></div>
+ <div class="bench">
+  <div class="results-head"><h3 data-zh="定量结果">Benchmarks</h3>
+   <div class="selectors">
+    <div class="tabs" id="dataset" role="group" aria-label="Benchmark"><button aria-pressed="true">LSDIR</button><button aria-pressed="false">MIT-Hard</button><button aria-pressed="false">SANet</button><button aria-pressed="false">Real RAW</button></div>
+    <div class="tabs" id="layout" role="group" aria-label="CFA"><button aria-pressed="true">Single Bayer</button><button aria-pressed="false">Quad Bayer</button></div>
+   </div>
+  </div>
+  <p class="bench-label" id="bench-label" aria-live="polite"></p>
+  <div class="table-wrap" tabindex="0">
+   <table id="metrics">
+    <caption class="sr">Demosaicing results</caption>
+    <thead><tr><th rowspan="2" data-zh="方法">Method</th><th colspan="2">Linear RGB</th><th colspan="3">sRGB</th></tr>
+    <tr><th>PSNR ↑</th><th>SSIM ↑</th><th>PSNR ↑</th><th>SSIM ↑</th><th>LPIPS ↓</th></tr></thead>
+    <tbody></tbody>
+   </table>
+  </div>
+  <p class="caption" id="bench-note"></p>
+  <p class="note" id="speed" data-zh="计时采用 NVIDIA A100 80 GB、512 × 512 输入、批大小 1、FP32，预热 8 次后同步 CUDA 并计时 25 次。">Latency was measured on an NVIDIA A100 80 GB at 512 × 512, batch size 1, FP32, with 8 warm-up passes and 25 timed passes using CUDA synchronization.</p>
+ </div>
+</section>
+<section id="citation" class="band">
+ <div class="block wrap">
+  <div class="eyebrow"><span>05</span><b data-zh="引用">Citation</b></div>
+  <div class="results-head"><h2 data-zh="引用 SegDem">Cite SegDem</h2>
+   <button id="copy" class="pill"><svg><use href="#i-copy"/></svg><span data-zh="复制 BibTeX">Copy BibTeX</span></button>
+  </div>
+  <pre tabindex="0"><code id="bib">@inproceedings{chen2027segdem,
+  title     = {{SegDem}: Segmentation helps Demosaicing},
+  author    = {Chen, Ping and Wang, Xiangming and Chen, Yongyong and Cao, Jiezhang and
+               Zhang, Kai and Su, Jingyong and Liu, Jie and Zeng, Haijin},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2608.07916}
+}</code></pre>
+  <span class="sr" aria-live="polite" id="copied"></span>
+ </div>
+</section>
+</main>
+<footer class="wrap"><a href="#top" class="brand"><img src="assets/mark.svg" width="28" height="28" alt="">SegDem</a><a href="mailto:haijin.zeng2018@gmail.com" class="contact"><svg><use href="#i-mail"/></svg><span data-zh="联系通讯作者">Contact authors</span></a><a class="round up" href="#top" aria-label="Back to top"><svg><use href="#i-next"/></svg></a></footer>
+<dialog id="viewer" aria-label="Image viewer">
+ <div class="viewer-top"><span id="view-title"></span><button class="round close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+ <div class="view-area"></div>
+ <div id="view-nav"><button class="round prev" aria-label="Previous photograph"><svg><use href="#i-next"/></svg></button><span id="counter"></span><button class="round next" aria-label="Next photograph"><svg><use href="#i-next"/></svg></button><button id="original" class="text-link" data-zh="查看 sRGB 原图">Original sRGB</button></div>
+</dialog>
+<dialog id="sensor-info" aria-labelledby="sensor-title">
+ <div class="viewer-top"><h3 id="sensor-title" data-zh="从成片模拟传感器采样">How the camera preview works</h3><button aria-label="Close" class="round close"><svg><use href="#i-close"/></svg></button></div>
+ <p data-zh="原始素材是论文展示用的 sRGB 成片。我们先将它线性化，再使用示例相机颜色矩阵，并除以假设的白平衡增益（R 2.15、G 1.00、B 1.70），近似得到白平衡前的相机线性 RGB。这里绿色通道相对更强。">The source is the rendered sRGB photograph. We linearize it, map it into an example camera color space and divide by illustrative white balance gains of 2.15, 1.00 and 1.70 for red, green and blue. This gives a green cast to the simulated camera RGB before white balance.</p>
+ <p data-zh="灰度 RAW 从这组线性值中逐点选取一个通道。RGGB 按红绿、绿蓝排列，Quad Bayer 将每个位置扩展为 2 × 2 同色块。为方便观察，预览放大了采样格，并对灰度值做显示映射。原始传感器数据和相机标定参数无法从成片唯一恢复，示意图不参与论文评测。">The RAW preview selects one channel per site from the same linear values. RGGB alternates red–green and green–blue rows. Quad Bayer groups each color into 2 × 2 blocks. The preview enlarges these sites and applies a display curve for visibility. The original sensor readings and calibration are unavailable. These simulations are excluded from evaluation.</p>
+ <a class="text-link" href="https://github.com/google-research/google-research/blob/master/unprocessing/unprocess.py" target="_blank" rel="noopener">Unprocessing · Brooks et al., CVPR 2019 <svg><use href="#i-next"/></svg></a>
+</dialog>
+<dialog id="info" aria-labelledby="info-title"><div class="viewer-top"><h3 id="info-title"></h3><button aria-label="Close" class="round close"><svg><use href="#i-close"/></svg></button></div>
+ <div id="summary"><p>Image demosaicing reconstructs a full-color image from incomplete color measurements produced by a sensor covered with a color filter array (CFA). Most existing methods formulate demosaicing as pixel-level reconstruction and mainly rely on local textures, cross-channel correlations, and low-level image statistics. Our core insight is that reconstruction and visual understanding can be viewed as complementary views of shared scene structure: both are grounded in the same underlying physical world, and therefore the structural and physical information inferred from an image should remain consistent across the two tasks. We instantiate this idea with instance segmentation and propose SegDem, a cross-task decoder representation transfer framework for demosaicing. SegDem first learns region- and boundary-aware representations through instance-aware structural pretraining and then transfers the decoder to RAW-conditioned reconstruction. Segmentation- and demosaicing-conditioned features are further anchored to a shared frozen DINOv2 representation space to preserve structural organization across tasks. We instantiate SegDem with convolutional, Transformer-based, and state-space backbones for unified Single- and Quad-Bayer demosaicing. Extensive experiments on synthetic, external, and challenging datasets demonstrate improvements across different architectures and CFA layouts.</p></div>
+</dialog>
+<script id="bench-data" type="application/json">{"LSDIR":[["GRL","42.6214","0.9664","30.0847","0.8953","0.1513","41.0031","0.9608","29.6046","0.8844","0.1855"],["KLAP","43.5234","0.9812","32.7321","0.9134","0.1221","42.0142","0.9801","31.2415","0.8995","0.1701"],["BMTNet","42.2342","0.9823","32.7275","0.9022","0.1334","38.6848","0.9759","30.5340","0.8880","0.1746"],["Jd3Net","41.1088","0.9798","30.7496","0.8830","0.1573","39.0379","0.9707","29.5206","0.8656","0.2036"],["ms-demosaic","44.3198","0.9861","33.9864","0.9197","0.1012","42.5651","0.9769","33.0368","0.9159","0.1211"],["DFENet","44.6444","0.9861","33.6264","0.9100","0.1376","42.4651","0.9823","32.1963","0.8992","0.1651"],["FFNet","44.3537","0.9869","33.6995","0.9178","0.1123","34.4464","0.9211","28.8607","0.8253","0.2267"],["SegDem(E)","44.5753","0.9881","34.4157","0.9176","0.0832","43.1215","0.9858","33.8543","0.9224","0.0954"],["SegDem(R)","45.5654","0.9908","35.1883","0.9312","0.0891","43.9275","0.9884","34.0871","0.9249","0.1061"],["SegDem(M)","45.5766","0.9907","35.1304","0.9327","0.0951","43.9385","0.9883","34.0355","0.9261","0.1129"]],"MIT-Hard":[["Jd3Net","24.2812","0.7792","25.3435","0.7754","0.2443","22.4223","0.7375","24.0604","0.7391","0.2767"],["FFNet","24.5212","0.7218","23.9609","0.6934","0.3205","21.7905","0.5246","21.2632","0.4836","0.5158"],["ms-demosaic","27.6128","0.8304","27.5236","0.8081","0.2074","25.7716","0.8040","26.1715","0.7823","0.2427"],["BMTNet","27.3605","0.8221","27.9221","0.8056","0.2073","25.7552","0.8061","26.1562","0.7811","0.2432"],["SegDem(E)","27.8943","0.8586","27.6161","0.8257","0.2040","25.9452","0.8084","26.2920","0.7873","0.2384"],["SegDem(R)","29.4532","0.8771","28.9201","0.8515","0.1667","26.8462","0.8213","26.6051","0.8007","0.2346"],["SegDem(M)","28.1354","0.8673","28.0143","0.8237","0.2043","25.9874","0.8103","26.3102","0.7892","0.2356"]],"SANet":[["SANet","52.7426","0.9794","42.3979","0.9342","0.2601","52.1435","0.9786","42.0101","0.9211","0.2832"],["Jd3Net","53.8407","0.9891","42.0679","0.9434","0.2703","53.7631","0.9876","42.1325","0.9415","0.2631"],["ms-demosaic","55.1885","0.9915","42.8805","0.9473","0.2096","54.7635","0.9902","42.6425","0.9385","0.2863"],["BMTNet","55.3262","0.9916","43.2509","0.9401","0.2094","52.1638","0.9821","40.3251","0.9311","0.3011"],["FFNet","55.1670","0.9917","42.9577","0.9478","0.2516","46.3257","0.9831","36.2578","0.9308","0.3216"],["SegDem(E)","55.4347","0.9924","43.7238","0.9491","0.2017","55.3304","0.9926","43.7693","0.9477","0.2586"],["SegDem(R)","56.1340","0.9943","45.6526","0.9710","0.0902","55.5101","0.9926","44.4649","0.9519","0.1828"],["SegDem(M)","56.1431","0.9942","45.6752","0.9702","0.0911","55.4612","0.9931","44.5102","0.9712","0.1817"]],"Real RAW":[["Jd3Net","6.8594","38.0609","0.2621","0.2159","-0.7590","3.7525","50.0181","0.2712","0.3964","-0.9019"],["BMTNet","6.3338","42.0402","0.2771","0.3358","-0.7295","3.3781","50.9180","0.2743","0.3810","-0.9144"],["FFNet","6.7643","41.9613","0.2613","0.2527","-0.7382","4.0931","49.3128","0.2734","0.3672","-0.8125"],["ms-demosaic","6.6849","42.1674","0.2797","0.2994","-0.7024","3.8542","50.8237","0.2694","0.3803","-0.9104"],["SegDem(E)","5.7243","39.6742","0.2367","0.2732","-0.7613","3.3781","51.6524","0.2743","0.3893","-0.9192"],["SegDem(R)","6.4232","44.8520","0.2862","0.3416","-0.8085","3.4242","51.9278","0.2824","0.3991","-0.9149"],["SegDem(M)","6.5901","39.5615","0.2475","0.3013","-0.7537","3.4450","51.3760","0.2775","0.3937","-0.9133"]]}</script>
+<script id="studies" type="application/json">{"timing":{"GRL":["3.12","597.93"],"KLAP":["85.05","394.68"],"BMTNet":["12.17","18.91"],"Jd3Net":["3.20","293.53"],"ms-demosaic":["10.68","224.07"],"DFENet":["3.37","490.63"],"FFNet":["43.26","400.45"],"SegDem(E)":["78.81","426.35"],"SegDem(R)":["34.28","926.85"],"SegDem(M)":["5.45","584.88"]},"control":[["SegDem","44.5753","0.9881","34.4157","0.9176","0.0832","43.1215","0.9858","33.8543","0.9224","0.0954"],["Stage 1: DINOv2 alignment only","43.5931","0.9844","33.5621","0.9062","0.1143","41.6832","0.9793","32.5897","0.9047","0.1312"],["w/o DINOv2 in both stages","43.1578","0.9871","32.6838","0.8826","0.1210","42.7350","0.9829","32.4403","0.9029","0.1384"],["w/o DINOv2 in demosaicing","42.2790","0.9851","33.0503","0.9124","0.1002","41.6277","0.9819","32.9594","0.9118","0.1093"],["w/o DINOv2 in segmentation","43.6770","0.9849","33.8177","0.9016","0.1004","41.7929","0.9809","33.0630","0.9043","0.1165"],["w/o masked alignment","44.4104","0.9895","34.3139","0.9044","0.0939","43.0261","0.9844","33.8345","0.9120","0.1049"]],"transfer":[["EDMUNet Yes","44.5753","0.9881","34.4157","0.9176","0.0832","43.1215","0.9858","33.8543","0.9224","0.0954"],["EDMUNet No","43.6831","0.9848","33.5745","0.9054","0.1174","41.6736","0.9799","32.4886","0.9031","0.1425"],["EDMUNet $\\Delta$","0.8922","0.0033","0.8412","0.0122","-0.0342","1.4479","0.0059","1.3657","0.0193","-0.0471"],["Restormer Yes","45.5654","0.9908","35.1883","0.9312","0.0891","43.9275","0.9884","34.0871","0.9249","0.1061"],["Restormer No","45.3144","0.9891","34.1242","0.9081","0.1007","43.7319","0.9879","33.1773","0.9038","0.1177"],["Restormer $\\Delta$","0.2510","0.0017","1.0641","0.0231","-0.0116","0.1956","0.0005","0.9098","0.0211","-0.0116"],["MambaIR Yes","45.5766","0.9907","35.1304","0.9327","0.0951","43.9385","0.9883","34.0355","0.9261","0.1129"],["MambaIR No","45.4913","0.9879","34.5605","0.9301","0.0962","43.8559","0.9883","33.5241","0.9230","0.1144"],["MambaIR $\\Delta$","0.0853","0.0028","0.5699","0.0026","-0.0011","0.0826","0.0000","0.5114","0.0031","-0.0015"]],"proxy":[["SegDem","44.5753","0.9881","34.4157","0.9176","0.0832","43.1215","0.9858","33.8543","0.9224","0.0954"],["w/o demosaicing proxy","40.5308","0.9865","33.0299","0.9088","0.0966","39.3487","0.9732","32.7300","0.9139","0.0903"],["w/ bilinear proxy","43.5412","0.9873","34.0301","0.9130","0.0943","42.3497","0.9813","32.9612","0.9203","0.0895"],["w/o RAW correction","43.6812","0.9881","33.8354","0.9035","0.1132","38.9717","0.9742","29.4347","0.8844","0.1829"]],"hist":[[0,0,0,0,0,0,0,2,14,18,38,256,1450,2801,5251,8200,13114,15805,17603,18639,21446,24728,27492,29260,30815,32817,36167,37316,37690,36770,36958,36309,35952,35454,35799,36453,35367,35161,34287,34728,32493,30070,28856,27869,26179,24004,21378,19705,18193,16736,15913,14932,13988,13080,12019,11064,11678,12794,12357,12826,14459,15114,15153,17815,19919,21030,21532,20328,20983,20729,20447,21512,21483,21047,19895,19742,19041,19157,18715,18880,17990,17849,17376,16719,17553,17313,17945,17927,17616,20086,21533,24008,22290,17666,15667,14809,14913,14157,13591,12617,12514,12727,13780,13716,13628,15750,13997,11362,8760,8740,8678,8918,10671,11918,9756,8735,7866,6256,5495,4785,4292,4875,5707,5582,9357,21622,22030,11583],[0,0,0,0,2,4,7,23,103,590,2233,4404,6558,9677,12564,12781,12370,14296,16592,17649,17697,16369,18196,22878,24619,27176,29913,32541,33867,34145,34470,34347,33797,34426,33454,34652,34712,33549,33347,32908,31165,29496,28190,27132,27844,27491,28236,28005,28402,28404,26600,27097,25691,24925,24344,23903,23045,22317,21411,21659,21883,21554,20471,19742,18920,18864,18030,18177,18244,18448,18299,19402,18967,19417,19127,19193,18996,17517,17972,17778,17077,17999,17383,16910,16677,16327,15214,15875,15946,15342,15381,13893,13877,14231,14017,13001,12525,13155,13603,12804,12392,11815,11351,9993,10078,10364,9986,9147,9980,10649,11932,13599,22954,24434,15546,20097,22593,7430,648,248,119,62,44,23,2,3,0,0],[11277,1814,3398,3875,5307,4726,5517,6814,8014,11443,17977,24801,28365,26589,24467,24284,24749,27436,31625,34714,38754,44206,51213,57465,61903,65868,66832,68381,72342,71947,66877,61487,57823,59256,59302,55837,51613,50663,50218,47518,42989,39637,44170,50720,52836,49849,46850,44412,41153,36989,33913,31143,27537,22746,18108,13648,10448,7744,6085,4620,3272,2840,2463,2319,2206,2148,2015,1982,2094,1803,1481,1261,1074,1042,956,948,918,865,770,706,732,641,576,558,470,452,403,358,369,373,328,344,318,306,265,305,270,214,191,176,175,197,199,181,162,178,163,151,130,130,136,125,124,105,118,134,104,120,136,180,435,543,1352,782,284,329,200,21],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,100,2010,2850,3598,5188,6590,7680,9641,10731,11848,12737,14743,16509,18697,20504,24178,26392,27313,27638,30654,33549,35670,37456,38685,39903,41252,40778,42638,43195,45514,51381,50515,45815,45082,50087,51628,51430,50473,47997,50155,50311,43338,39435,38492,38749,37652,36235,35137,33612,34337,34289,33839,31412,29292,28076,26632,26302,25049,21466,19570,18922,18121,16821,15972,14634,13835,12957,11659,11072,10720,10332,10132,9641,8993,8576,8749,8550,8630,8582,8032,7878,7327,7522,6761,6747,6349,6426,5762,5976,5537,4633,3699,2629,1952,1531,1339,1188,999,906,759,649,543,419,346,300,237,187,148,109,83,58,26,16,0],[0,0,0,0,0,1,10,58,167,459,945,1476,2136,2961,3750,4887,6304,7985,10626,12099,12290,12285,13396,13523,13261,13440,14213,17120,21733,27932,33931,42359,49890,55878,58180,59474,59368,56275,51781,47754,44740,41043,37900,35066,32598,30273,27669,25771,24819,23778,23292,22178,21623,21795,21186,20174,19006,17337,16394,15614,15215,14661,14262,13718,13335,12833,11146,10094,9351,9140,8354,7840,7212,7066,6968,6842,6818,6820,6788,6501,5777,5455,5116,5135,5068,4845,4603,4466,4317,4370,4254,4565,4925,5505,6129,6092,6476,7368,7946,9281,10176,11106,9905,11180,11318,11671,11631,10531,10959,10926,10862,11485,13363,15333,17405,17512,19568,20101,22379,23570,29929,43251,45964,43733,69752,72407,16239,884]]}</script>
+<script src="app.js"></script>
+</body>
+</html>
